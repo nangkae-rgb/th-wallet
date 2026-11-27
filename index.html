@@ -152,7 +152,7 @@ function mainHTML(){
 
 
 function walletTotal(){
-  var w=S.wallet,v=Number(w.misc)||0;
+  var w=S.wallet,v=0;
   [10,20,50,100,500,1000].forEach(function(n){v+=n*(Number(w.counts[String(n)])||0)});
   return v;
 }
@@ -180,8 +180,11 @@ function bindMain(){
   for(var wi=0;wi<wp.length;wi++)wp[wi].onclick=function(){
     var n=+this.getAttribute("data-wallet-plus"),k=String(n);
     S.wallet.counts[k]=(Number(S.wallet.counts[k])||0)+1;
-    S.ups.push({id:Date.now()+Math.random(),amt:n,memo:"지갑 충전 · "+n+"바트 지폐",t:Date.now()});
-    save();render();toast(n+"바트 1장 추가");
+    var misc=Number(S.wallet.misc)||0,converted=Math.min(misc,n),newMoney=n-converted;
+    S.wallet.misc=misc-converted;
+    if(newMoney>0)S.ups.push({id:Date.now()+Math.random(),amt:newMoney,memo:"지갑 충전 · "+n+"바트 지폐",t:Date.now()});
+    save();render();
+    toast(n+"바트 1장 추가"+(converted>0?" · 기타 잔돈 "+f(converted)+"바트 사용":""));
   };
   var wm=document.querySelectorAll("[data-wallet-minus]");
   for(var wj=0;wj<wm.length;wj++)wm[wj].onclick=function(){
@@ -190,7 +193,7 @@ function bindMain(){
     if(!confirm(n+"바트 지폐 1장을 지갑에서 제외할까요?"))return;
     S.wallet.counts[k]--;
     for(var ui=S.ups.length-1;ui>=0;ui--){
-      if(Number(S.ups[ui].amt)===n&&String(S.ups[ui].memo||"").indexOf("지갑 충전 · ")===0){S.ups.splice(ui,1);break}
+      if(String(S.ups[ui].memo||"").indexOf("지갑 충전 · "+n+"바트 지폐")===0){S.ups.splice(ui,1);break}
     }
     save();render();
   };
@@ -434,7 +437,7 @@ function setupHTML(){
   h+='<label>여행 이름</label><input id="sn" value="'+esc(d.name)+'" placeholder="예: 방콕·파타야 5박">';
   
   
-  h+='<label>총액 (바트)</label><input id="st" type="text" inputmode="decimal" value="'+(d.total||"")+'" placeholder="여행 전체 예산">';
+  h+='<div class="r2" style="margin:8px 0 12px">여행 시작 금액은 0바트입니다. 지갑에서 지폐를 추가해 주세요.</div>';
   if(d.cur!=="KRW")h+='<label>환율 (1 '+d.cur+' = ? 원)</label><input id="sr" type="text" inputmode="decimal" value="'+d.rate+'">';
   h+='<button class="go" id="ok">'+(S.total?"저장":"시작하기")+'</button></div>';
   if(S.total)h+='<button class="ghost" id="reset">모든 지출·충전 기록 초기화</button>';
@@ -443,12 +446,12 @@ function setupHTML(){
 
 function readDraft(){
   var g=function(i){var e=document.getElementById(i);return e?e.value:null};
-  var tot=parseFloat((g("st")||"").replace(/,/g,"")), rt=parseFloat(g("sr"));
-  draft={name:g("sn")||"",cur:(draft||S).cur,total:tot>0?tot:0,rate:rt>0?rt:(draft||S).rate};
+  var rt=parseFloat(g("sr"));
+  draft={name:g("sn")||"",cur:(draft||S).cur,total:(draft||S).total||0,rate:rt>0?rt:(draft||S).rate};
 }
 
 function bindSetup(){
-  var b=document.getElementById("back");if(b)b.onclick=function(){draft=null;editing=false;if(!S.total)view="t";render()};
+  var b=document.getElementById("back");if(b)b.onclick=function(){draft=null;editing=false;if(!S.name)view="t";else view="m";render()};
   var ks=document.querySelectorAll("[data-k]");
   for(var i=0;i<ks.length;i++)ks[i].onclick=function(){
     readDraft();var k=this.getAttribute("data-k");
@@ -457,8 +460,8 @@ function bindSetup(){
   };
   document.getElementById("ok").onclick=function(){
     readDraft();
-    if(!(draft.total>0)){toast("총액을 입력해 주세요");return}
-    S.name=draft.name;S.cur=draft.cur;S.total=draft.total;S.rate=draft.rate;
+    if(!draft.name.trim()){toast("여행 이름을 입력해 주세요");return}
+    S.name=draft.name;S.cur=draft.cur;S.total=draft.total||0;S.rate=draft.rate;
     draft=null;editing=false;save();render();
   };
   var r=document.getElementById("reset");
