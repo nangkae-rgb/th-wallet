@@ -117,7 +117,8 @@ function mainHTML(){
   h+='<div class="row"><span>사용 '+f(used)+'</span><span>총액 '+f(tot())+'</span></div><button class="topup" id="topbtn">＋ 돈 충전 (인출·환전)</button></div>';
   if(upOpen){h+='<div class="card" style="margin-top:10px"><label style="margin-top:0">충전 금액 (바트)</label><input id="upin" type="text" inputmode="decimal" placeholder="예: 5000" autocomplete="off"><div class="chips">';[500,1000,2000,5000].forEach(function(b){h+='<button class="chip" data-u="'+b+'">+'+f(b)+'</button>'});h+='</div><input id="upm" type="text" placeholder="메모 (예: ATM 인출, 환전)" autocomplete="off"><button class="go" id="upgo">충전하기</button></div>'}
   h+='<div class="stats"><div class="stat"><small>오늘</small><b>'+f(today)+'</b></div><div class="stat"><small>하루 평균</small><b>'+f(avg)+'</b></div><div class="stat"><small>지출 건수</small><b>'+S.exp.length+'건</b></div></div>';
-  h+='<button class="go" id="shareExp" style="margin:0 0 10px">↗ 지출내역 공유하기</button>';
+  h+='<button class="go" id="shareExp" style="margin:0 0 8px">↗ 지출내역 공유하기</button>';
+  h+='<div style="display:flex;gap:8px;margin-bottom:10px"><button class="chip" id="backupBtn" style="flex:1;padding:12px">⬇️ 전체 백업</button><button class="chip" id="restoreBtn" style="flex:1;padding:12px">↩️ 백업 복원</button></div><input id="restoreFile" type="file" accept=".json,application/json" style="display:none">';
   var BILLS=[20,50,100,500,1000];
   h+='<div class="card"><label style="margin-top:0">가격 (영수증 금액)</label><input id="amt" type="text" inputmode="decimal" placeholder="예: 450" value="'+esc(P)+'" autocomplete="off">';
   h+='<label>낸 돈 (버튼을 누를 때마다 더해져요)</label><input id="paid" type="text" inputmode="decimal" placeholder="예: 1000" value="'+esc(Q)+'" autocomplete="off"><div class="chips">';
@@ -147,6 +148,9 @@ function bindMain(){
   document.getElementById("tl").onclick=function(){view="t";render()};
   document.getElementById("gear").onclick=function(){draft=null;editing=true;render()};
   document.getElementById("shareExp").onclick=shareExpenseHistory;
+  document.getElementById("backupBtn").onclick=backupAllData;
+  document.getElementById("restoreBtn").onclick=function(){document.getElementById("restoreFile").click()};
+  document.getElementById("restoreFile").onchange=restoreAllData;
   var chips=document.querySelectorAll(".chip[data-c]");
   for(var i=0;i<chips.length;i++)chips[i].onclick=function(){cat=+this.getAttribute("data-c");var a=document.getElementById("amt").value,m=document.getElementById("memo").value;render();document.getElementById("amt").value=a;document.getElementById("memo").value=m};
   document.getElementById("add").onclick=addExp;
@@ -176,6 +180,54 @@ function bindMain(){
     if(pend===id){S.exp=S.exp.filter(function(x){return x.id!==id});S.ups=S.ups.filter(function(x){return x.id!==id});pend=null;save();render();toast("삭제했어요")}
     else{pend=id;render();setTimeout(function(){if(pend===id){pend=null;render()}},2500)}
   };
+}
+
+
+function backupAllData(){
+  try{
+    save();
+    var payload={app:"travel-budget",version:1,createdAt:new Date().toISOString(),data:DB};
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    var url=URL.createObjectURL(blob),a=document.createElement("a");
+    var d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+    a.href=url;a.download="travel-budget-backup-"+stamp+".json";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url)},1000);
+    toast("전체 여행 기록을 백업했어요");
+  }catch(e){toast("백업에 실패했어요")}
+}
+function restoreAllData(ev){
+  var file=ev.target.files&&ev.target.files[0];
+  ev.target.value="";
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var parsed=JSON.parse(reader.result);
+      var incoming=parsed&&parsed.app==="travel-budget"&&parsed.data?parsed.data:parsed;
+      if(!incoming||!Array.isArray(incoming.trips)||!incoming.trips.length)throw new Error("invalid");
+      var ids={};
+      incoming.trips.forEach(function(t){
+        if(!t||typeof t!=="object"||!Array.isArray(t.exp)||!Array.isArray(t.ups)||!Number.isFinite(Number(t.id)))throw new Error("invalid");
+        if(ids[String(t.id)])throw new Error("invalid");
+        ids[String(t.id)]=true;
+        t.exp.forEach(function(x){if(!x||!Number.isFinite(Number(x.amt))||!Number.isFinite(Number(x.t)))throw new Error("invalid")});
+        t.ups.forEach(function(x){if(!x||!Number.isFinite(Number(x.amt))||!Number.isFinite(Number(x.t)))throw new Error("invalid")});
+        if(!Number.isFinite(Number(t.total))||!Number.isFinite(Number(t.rate)))throw new Error("invalid");
+        t.cur="THB";
+      });
+      var active=incoming.trips.some(function(t){return t.id===incoming.a})?incoming.a:incoming.trips[0].id;
+      if(!confirm("백업 파일의 여행 기록 "+incoming.trips.length+"개를 복원할까요?\\n\\n현재 기기에 있는 여행 기록은 백업 파일의 내용으로 교체됩니다.\\n복원 전 현재 기록도 자동으로 백업합니다."))return;
+      backupAllData();
+      DB={a:active,trips:incoming.trips};
+      S=DB.trips.filter(function(t){return t.id===DB.a})[0]||DB.trips[0];
+      save();
+      cat=0;editing=false;draft=null;P="";Q="";T="";tipEd=null;upOpen=false;pend=null;view="m";
+      render();toast("백업을 복원했어요");
+    }catch(e){alert("백업 파일을 읽을 수 없어요. 이 여행 가계부에서 만든 JSON 백업 파일인지 확인해 주세요.")}
+  };
+  reader.onerror=function(){alert("파일을 읽지 못했어요. 다시 시도해 주세요")};
+  reader.readAsText(file);
 }
 
 function shareExpenseHistory(){
