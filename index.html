@@ -97,7 +97,7 @@ function save(){try{localStorage.setItem("travel-budget-v2",JSON.stringify(DB))}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function f(n){return (n<0?"-":"")+Math.abs(n).toLocaleString("ko-KR",{maximumFractionDigits:2})}
 function won(n){return f(Math.round(n))+"원"}
-function tot(){return S.total+sum(S.ups)}
+function tot(){return walletBalance(S)+sum(S.exp)}
 function sum(a){return a.reduce(function(s,x){return s+x.amt},0)}
 function dkey(t){var d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.className="toast show";setTimeout(function(){t.className="toast"},1400)}
@@ -109,7 +109,7 @@ function render(){
 }
 
 function mainHTML(){
-  var used=sum(S.exp), left=tot()-used, neg=left<0;
+  var used=sum(S.exp), left=walletBalance(S), neg=left<0;
   var pct=tot()>0?Math.min(100,Math.max(0,used/tot()*100)):0;
   var today=sum(S.exp.filter(function(x){return dkey(x.t)===dkey(Date.now())}));
   var days=1;
@@ -134,9 +134,9 @@ function mainHTML(){
   h+='<div class="res" id="res"></div><label>종류</label><div class="chips">';
   CATS.forEach(function(c,i){h+='<button class="chip'+(i===cat?' on':'')+'" data-c="'+i+'">'+c[0]+' '+c[1]+'</button>'});
   h+='</div><input id="memo" type="text" placeholder="메모 (선택)" autocomplete="off"><button class="go" id="add">차감하기</button></div>';
-  if(!S.exp.length&&!S.ups.length){h+='<div class="empty">아직 지출이 없어요.<br>위에 금액을 입력하고 차감해 보세요.</div>'}
+  if(!S.exp.length){h+='<div class="empty">아직 지출이 없어요.<br>위에 금액을 입력하고 차감해 보세요.</div>'}
   else{
-    var sorted=S.exp.concat(S.ups.map(function(u){return {id:u.id,amt:u.amt,t:u.t,memo:u.memo,up:true}})).sort(function(a,b){return b.t-a.t}), last="";
+    var sorted=S.exp.slice().sort(function(a,b){return b.t-a.t}), last="";
     sorted.forEach(function(x){
       var k=dkey(x.t);
       if(k!==last){last=k;var ds=sum(S.exp.filter(function(y){return dkey(y.t)===k}));
@@ -151,11 +151,13 @@ function mainHTML(){
 }
 
 
-function walletTotal(){
-  var w=S.wallet,v=0;
-  [10,20,50,100,500,1000].forEach(function(n){v+=n*(Number(w.counts[String(n)])||0)});
+function walletTotalFor(t){
+  var w=t.wallet||{counts:{},misc:0},v=Number(w.misc)||0;
+  [10,20,50,100,500,1000].forEach(function(n){v+=n*(Number((w.counts||{})[String(n)])||0)});
   return v;
 }
+function walletTotal(){return walletTotalFor(S)}
+function walletBalance(t){return walletTotalFor(t)}
 function walletHTML(){
   var w=S.wallet,h='<div class="card"><div class="row" style="opacity:1"><b>👛 내 지갑</b><b>'+f(walletTotal())+' THB</b></div><div class="chips" style="margin-top:10px">';
   [10,20,50,100,500,1000].forEach(function(n){
@@ -340,14 +342,6 @@ function shareExpenseHistory(){
     var tip=x.tip?" (팁 "+money(x.tip)+" 포함)":"";
     lines.push(tm+"  "+c[0]+" "+c[1]+" · "+memo+"  -"+money(x.amt)+tip);
   });
-  if(S.ups&&S.ups.length){
-    lines.push("");
-    lines.push("【현금 충전 내역 · 지출 합계 제외】");
-    S.ups.slice().sort(function(a,b){return a.t-b.t}).forEach(function(x){
-      lines.push(dateText(x.t)+" · "+(x.memo||"충전")+"  +"+money(x.amt));
-    });
-    lines.push("충전 합계: "+money(sum(S.ups)));
-  }
   lines.push("");
   lines.push("여행 가계부에서 공유");
   var message=lines.join("\n");
@@ -384,7 +378,7 @@ function editBox(x){
 function tripsHTML(){
   var h='<div class="top"><b>내 여행</b><button class="ico" id="tb" aria-label="닫기">✕</button></div>';
   DB.trips.slice().reverse().forEach(function(t){
-    var left=t.total+sum(t.ups)-sum(t.exp), act=t.id===DB.a;
+    var left=walletBalance(t), act=t.id===DB.a;
     h+='<div class="it" style="'+(act?'border-color:var(--ac)':'')+'"><button class="m" style="text-align:left" data-o="'+t.id+'"><b>'+esc(t.name||"새 여행")+(act?' · 사용 중':'')+'</b><small>남은 '+f(left)+' THB · 지출 '+t.exp.length+'건</small></button>'+(DB.trips.length>1?'<button class="del'+(delT===t.id?' ask':'')+'" data-x="'+t.id+'">'+(delT===t.id?'삭제?':'✕')+'</button>':'')+'</div>';
   });
   return h+'<button class="go" id="nt">＋ 새 여행</button>';
