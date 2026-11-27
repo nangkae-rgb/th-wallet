@@ -192,7 +192,6 @@ function bindMain(){
   for(var wj=0;wj<wm.length;wj++)wm[wj].onclick=function(){
     var n=+this.getAttribute("data-wallet-minus"),k=String(n);
     if((Number(S.wallet.counts[k])||0)<=0){toast("보유 수량이 없어요");return}
-    if(!confirm(n+"바트 지폐 1장을 지갑에서 제외할까요?"))return;
     S.wallet.counts[k]--;
     for(var ui=S.ups.length-1;ui>=0;ui--){
       if(String(S.ups[ui].memo||"").indexOf("지갑 충전 · "+n+"바트 지폐")===0){S.ups.splice(ui,1);break}
