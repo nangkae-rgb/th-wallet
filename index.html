@@ -92,7 +92,8 @@ DB.trips.forEach(function(t){
   if(!t.wallet.counts)t.wallet.counts={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0};
   [10,20,50,100,500,1000].forEach(function(n){if(!Number.isFinite(Number(t.wallet.counts[String(n)])))t.wallet.counts[String(n)]=0});
   if(!Number.isFinite(Number(t.wallet.misc)))t.wallet.misc=0;
-  if(!Number.isFinite(Number(t.wallet.usdCount))||Number(t.wallet.usdCount)<0)t.wallet.usdCount=0;
+  if(t.wallet.usdAmount===undefined&&t.wallet.usdCount!==undefined)t.wallet.usdAmount=t.wallet.usdCount;
+  if(!Number.isFinite(Number(t.wallet.usdAmount))||Number(t.wallet.usdAmount)<0)t.wallet.usdAmount=0;
 });
 var S=DB.trips.filter(function(t){return t.id===DB.a})[0]||DB.trips[0], cat=0, editing=!S.name, pend=null, draft=null, P="", Q="", T="", tipEd=null, upOpen=false, edC=0, view="m", delT=null, payPick={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0}, payMisc=false;
 
@@ -174,7 +175,7 @@ function walletHTML(){
     var count=Number(w.counts[String(n)])||0;
     h+='<div class="chip" style="display:flex;align-items:center;gap:7px;padding:7px 9px"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
   });
-  h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">장수 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+' THB</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button><div class="row" style="margin-top:12px;opacity:1"><span>💵 달러 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="usdCount" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+(Number(w.usdCount)||0)+'" aria-label="달러 보유 장수"><span>장</span></span></div><div style="font-size:12px;color:var(--mut);margin-top:2px">달러는 장수 확인용으로만 표시돼요. 바트 총액에는 포함되지 않습니다.</div></div>';
+  h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">장수 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+' THB</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button><div class="row" style="margin-top:12px;opacity:1"><span>💵 달러 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="usdAmount" type="number" inputmode="decimal" min="0" max="999999" step="0.01" value="'+(Number(w.usdAmount)||0)+'" aria-label="달러 보유 총액"><span>$</span></span></div><div style="font-size:12px;color:var(--mut);margin-top:2px">달러는 총액 확인용으로만 표시돼요. 예: 1300 입력 = $1,300. 바트 총액에는 포함되지 않습니다.</div></div>';
   return h;
 }
 function clearPayPick(){payPick={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0};payMisc=false;}
@@ -230,8 +231,8 @@ function bindMain(){
       var cur=Number(S.wallet.counts[k])||0;
       var raw=String(this.value).trim();
       var target=Number(raw);
-      if(raw===""||!Number.isFinite(target)||Math.floor(target)!==target||target<0||target>9999){
-        toast("0부터 9999 사이의 정수를 입력해 주세요");render();return;
+      if(raw===""||!Number.isFinite(target)||target<0||target>999999){
+        toast("0부터 999999 사이의 숫자를 입력해 주세요");render();return;
       }
       if(target===cur){render();return}
       var i;
@@ -247,15 +248,15 @@ function bindMain(){
     if(!Number.isFinite(n)||n<0){toast("0 이상의 숫자를 입력해 주세요");return}
     S.wallet.misc=n;save();render();toast("기타 잔돈을 수정했어요");
   };
-  var usdEl=document.getElementById("usdCount");
+  var usdEl=document.getElementById("usdAmount");
   usdEl.onkeydown=function(e){if(e.key==="Enter")this.blur()};
   usdEl.onchange=function(){
     var raw=String(this.value).trim(),target=Number(raw);
-    if(raw===""||!Number.isFinite(target)||Math.floor(target)!==target||target<0||target>9999){
-      toast("0부터 9999 사이의 정수를 입력해 주세요");render();return;
+    if(raw===""||!Number.isFinite(target)||target<0||target>999999){
+      toast("0부터 999999 사이의 숫자를 입력해 주세요");render();return;
     }
-    S.wallet.usdCount=target;save();render();
-    toast("달러 "+target+"장으로 맞췄어요");
+    target=Math.round(target*100)/100;S.wallet.usdAmount=target;delete S.wallet.usdCount;save();render();
+    toast("달러 총액을 $"+f(target)+"(으)로 맞췄어요");
   };
   var chips=document.querySelectorAll(".chip[data-c]");
   for(var i=0;i<chips.length;i++)chips[i].onclick=function(){cat=+this.getAttribute("data-c");var a=document.getElementById("amt").value,m=document.getElementById("memo").value;render();document.getElementById("amt").value=a;document.getElementById("memo").value=m};
@@ -348,7 +349,8 @@ function restoreAllData(ev){
         if(!t.wallet.counts)t.wallet.counts={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0};
         [10,20,50,100,500,1000].forEach(function(n){if(!Number.isFinite(Number(t.wallet.counts[String(n)])))t.wallet.counts[String(n)]=0});
         if(!Number.isFinite(Number(t.wallet.misc)))t.wallet.misc=0;
-  if(!Number.isFinite(Number(t.wallet.usdCount))||Number(t.wallet.usdCount)<0)t.wallet.usdCount=0;
+  if(t.wallet.usdAmount===undefined&&t.wallet.usdCount!==undefined)t.wallet.usdAmount=t.wallet.usdCount;
+  if(!Number.isFinite(Number(t.wallet.usdAmount))||Number(t.wallet.usdAmount)<0)t.wallet.usdAmount=0;
         if(ids[String(t.id)])throw new Error("invalid");
         ids[String(t.id)]=true;
         t.exp.forEach(function(x){if(!x||!Number.isFinite(Number(x.amt))||!Number.isFinite(Number(x.t)))throw new Error("invalid")});
@@ -451,7 +453,7 @@ function bindTrips(){
     if(delT===id){DB.trips=DB.trips.filter(function(t){return t.id!==id});if(DB.a===id){DB.a=DB.trips[0].id;S=DB.trips[0]}delT=null;save();render();toast("삭제했어요")}
     else{delT=id;render();setTimeout(function(){if(delT===id&&view==="t"){delT=null;render()}},2500)}
   };
-  document.getElementById("nt").onclick=function(){var t={id:Date.now(),name:"",cur:"THB",total:0,rate:S.rate||40,exp:[],ups:[],wallet:{counts:{"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0},misc:0,usdCount:0}};DB.trips.push(t);DB.a=t.id;S=t;cat=0;P="";Q="";T="";clearPayPick();tipEd=null;upOpen=false;view="m";editing=true;save();render()};
+  document.getElementById("nt").onclick=function(){var t={id:Date.now(),name:"",cur:"THB",total:0,rate:S.rate||40,exp:[],ups:[],wallet:{counts:{"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0},misc:0,usdAmount:0}};DB.trips.push(t);DB.a=t.id;S=t;cat=0;P="";Q="";T="";clearPayPick();tipEd=null;upOpen=false;view="m";editing=true;save();render()};
 }
 function tipBox(x){
   var base=x.amt-(x.tip||0);
