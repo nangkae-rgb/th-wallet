@@ -42,6 +42,9 @@ input{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px so
 input:focus{outline:2px solid var(--ac);outline-offset:1px}
 #amt{font-size:28px;font-weight:700;padding:12px 14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.wallet-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.wallet-grid .chip{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:7px 8px;font-size:13px;white-space:nowrap}
+.wallet-grid .cnt{width:42px;padding:5px 2px}
 .chip{background:var(--chip);border-radius:20px;padding:8px 12px;font-size:14px;border:2px solid transparent}
 .chip.on{border-color:var(--ac);font-weight:700}
 .go{width:100%;margin-top:10px;background:var(--ac);color:var(--bg);border-radius:14px;padding:14px;font-size:16px;font-weight:700}
@@ -170,10 +173,10 @@ function walletTotalFor(t){
 function walletTotal(){return walletTotalFor(S)}
 function walletBalance(t){return walletTotalFor(t)}
 function walletHTML(){
-  var w=S.wallet,h='<div class="card"><div class="row" style="opacity:1"><b>👛 내 지갑</b><b>'+f(walletTotal())+' THB</b></div><div class="chips" style="margin-top:10px">';
+  var w=S.wallet,h='<div class="card"><div class="row" style="opacity:1"><b>👛 내 지갑</b><b>'+f(walletTotal())+' THB</b></div><div class="wallet-grid">';
   [10,20,50,100,500,1000].forEach(function(n){
     var count=Number(w.counts[String(n)])||0;
-    h+='<div class="chip" style="display:flex;align-items:center;gap:7px;padding:7px 9px"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
+    h+='<div class="chip"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
   });
   h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">장수 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+' THB</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button><div class="row" style="margin-top:12px;opacity:1"><span>💵 달러 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="usdAmount" type="number" inputmode="decimal" min="0" max="999999" step="0.01" value="'+(Number(w.usdAmount)||0)+'" aria-label="달러 보유 총액"><span>$</span></span></div><div style="font-size:12px;color:var(--mut);margin-top:2px">달러는 총액 확인용으로만 표시돼요. 예: 1300 입력 = $1,300. 바트 총액에는 포함되지 않습니다.</div></div>';
   return h;
