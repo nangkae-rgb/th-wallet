@@ -92,7 +92,7 @@ DB.trips.forEach(function(t){
   [10,20,50,100,500,1000].forEach(function(n){if(!Number.isFinite(Number(t.wallet.counts[String(n)])))t.wallet.counts[String(n)]=0});
   if(!Number.isFinite(Number(t.wallet.misc)))t.wallet.misc=0;
 });
-var S=DB.trips.filter(function(t){return t.id===DB.a})[0]||DB.trips[0], cat=0, editing=!S.total, pend=null, draft=null, P="", Q="", T="", tipEd=null, upOpen=false, edC=0, view="m", delT=null, payPick={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0};
+var S=DB.trips.filter(function(t){return t.id===DB.a})[0]||DB.trips[0], cat=0, editing=!S.name, pend=null, draft=null, P="", Q="", T="", tipEd=null, upOpen=false, edC=0, view="m", delT=null, payPick={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0}, payMisc=false;
 
 function load(){var s=null;try{var j=localStorage.getItem(KEY);if(j)s=JSON.parse(j)}catch(e){}if(!s)s={name:"",cur:"THB",total:0,rate:40,exp:[]};if(s.cur!=="THB"){s.cur="THB";s.rate=40}if(!s.ups)s.ups=[];return s}
 function loadDB(){var d=null;try{var j=localStorage.getItem("travel-budget-v2");if(j)d=JSON.parse(j)}catch(e){}
@@ -131,10 +131,12 @@ function mainHTML(){
   h+='<div class="stats"><div class="stat"><small>오늘</small><b>'+f(today)+'</b></div><div class="stat"><small>하루 평균</small><b>'+f(avg)+'</b></div><div class="stat"><small>지출 건수</small><b>'+S.exp.length+'건</b></div></div>';
   h+='<button class="go" id="shareExp" style="margin:0 0 8px">↗ 지출내역 공유하기</button>';
   h+='<div style="display:flex;gap:8px;margin-bottom:10px"><button class="chip" id="backupBtn" style="flex:1;padding:12px">⬇️ 전체 백업</button><button class="chip" id="restoreBtn" style="flex:1;padding:12px">↩️ 백업 복원</button></div><input id="restoreFile" type="file" accept=".json,application/json" style="display:none">';
-  var BILLS=[20,50,100,500,1000];
+  var BILLS=[10,20,50,100,500,1000];
   h+='<div class="card"><label style="margin-top:0">가격 (영수증 금액)</label><input id="amt" type="text" inputmode="decimal" placeholder="예: 450" value="'+esc(P)+'" autocomplete="off">';
   h+='<label>낼 지폐 선택 (누를 때마다 1장 선택)</label><div class="chips">';
-  BILLS.forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0)-(payPick[String(b)]||0);h+='<button class="chip" data-pay="'+b+'" '+(remain<=0?'disabled style="opacity:.35"':'')+'>'+f(b)+'바트 · '+Math.max(0,remain)+'장 남음</button>'});h+='</div>';
+  BILLS.forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0)-(payPick[String(b)]||0);h+='<button class="chip" data-pay="'+b+'" '+(remain<=0?'disabled style="opacity:.35"':'')+'>'+f(b)+'바트 · '+Math.max(0,remain)+'장 남음</button>'});
+  var miscAmt=Number(S.wallet.misc)||0;
+  h+='<button class="chip'+(payMisc?' on':'')+'" id="payMiscBtn" '+(miscAmt<=0?'disabled style="opacity:.35"':'')+'>기타 잔돈 '+f(miscAmt)+'바트 사용</button></div>';
   h+='<div class="res" id="res" style="display:block"><div class="r"><span>선택한 지폐</span><span class="big" id="payTotal">0 THB</span></div><div class="r"><span>거스름돈 → 기타</span><span id="changeTotal">금액 입력 후 계산</span></div><button class="chip" id="clr" style="margin-top:6px">선택 취소</button></div>';
   
   h+='<div class="res" id="res"></div><label>종류</label><div class="chips">';
@@ -173,9 +175,11 @@ function walletHTML(){
   h+='</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+' THB</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button></div>';
   return h;
 }
-function clearPayPick(){payPick={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0};}
+function clearPayPick(){payPick={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0};payMisc=false;}
 function selectedPayTotal(){
-  var total=0;[10,20,50,100,500,1000].forEach(function(n){total+=n*(payPick[String(n)]||0)});return total;
+  var total=0;[10,20,50,100,500,1000].forEach(function(n){total+=n*(payPick[String(n)]||0)});
+  if(payMisc)total+=Number(S.wallet.misc)||0;
+  return total;
 }
 function bindMain(){
   document.getElementById("tl").onclick=function(){view="t";render()};
@@ -190,7 +194,7 @@ function bindMain(){
     S.wallet.counts[k]=(Number(S.wallet.counts[k])||0)+1;
     var misc=Number(S.wallet.misc)||0,converted=Math.min(misc,n),newMoney=n-converted;
     S.wallet.misc=misc-converted;
-    if(newMoney>0)S.ups.push({id:Date.now()+Math.random(),amt:newMoney,memo:"지갑 충전 · "+n+"바트 지폐",t:Date.now()});
+    S.ups.push({id:Date.now()+Math.random(),amt:newMoney,converted:converted,memo:"지갑 충전 · "+n+"바트 지폐",t:Date.now()});
     save();render();
     toast(n+"바트 1장 추가"+(converted>0?" · 기타 잔돈 "+f(converted)+"바트 사용":""));
   };
@@ -200,7 +204,9 @@ function bindMain(){
     if((Number(S.wallet.counts[k])||0)<=0){toast("보유 수량이 없어요");return}
     S.wallet.counts[k]--;
     for(var ui=S.ups.length-1;ui>=0;ui--){
-      if(String(S.ups[ui].memo||"").indexOf("지갑 충전 · "+n+"바트 지폐")===0){S.ups.splice(ui,1);break}
+      if(String(S.ups[ui].memo||"").indexOf("지갑 충전 · "+n+"바트 지폐")===0){
+        S.wallet.misc=(Number(S.wallet.misc)||0)+(Number(S.ups[ui].converted)||0);
+        S.ups.splice(ui,1);break}
     }
     save();render();
   };
@@ -224,6 +230,11 @@ function bindMain(){
   };
   document.getElementById("clr").onclick=function(){
     clearPayPick();var a=document.getElementById("amt").value,m=document.getElementById("memo").value;
+    render();document.getElementById("amt").value=a;document.getElementById("memo").value=m;calc();
+  };
+  document.getElementById("payMiscBtn").onclick=function(){
+    if((Number(S.wallet.misc)||0)<=0)return;
+    payMisc=!payMisc;var a=document.getElementById("amt").value,m=document.getElementById("memo").value;
     render();document.getElementById("amt").value=a;document.getElementById("memo").value=m;calc();
   };
   calc();
@@ -257,7 +268,7 @@ function bindMain(){
       var gone=S.exp.filter(function(x){return x.id===id})[0];
       if(gone&&gone.payNotes){
         [10,20,50,100,500,1000].forEach(function(n){var k=String(n);S.wallet.counts[k]=(Number(S.wallet.counts[k])||0)+(Number(gone.payNotes[k])||0)});
-        S.wallet.misc=Math.max(0,(Number(S.wallet.misc)||0)-(Number(gone.change)||0));
+        S.wallet.misc=Math.max(0,(Number(S.wallet.misc)||0)-(Number(gone.change)||0)+(Number(gone.payMisc)||0));
       }
       S.exp=S.exp.filter(function(x){return x.id!==id});S.ups=S.ups.filter(function(x){return x.id!==id});pend=null;save();render();toast("삭제했어요 · 지갑 수량 복구")
     }
@@ -418,28 +429,29 @@ function addExp(){
   var v=parseFloat(document.getElementById("amt").value.replace(/,/g,""));
   if(!(v>0)){toast("금액을 입력해 주세요");return}
   var paid=selectedPayTotal();
-  if(paid<=0){toast("낼 지폐를 선택해 주세요");return}
+  if(paid<=0){toast("낼 지폐나 잔돈을 선택해 주세요");return}
   if(paid<v){toast("낸 지폐가 결제 금액보다 부족해요");return}
   var change=paid-v;
+  var miscUsed=payMisc?(Number(S.wallet.misc)||0):0;
   [10,20,50,100,500,1000].forEach(function(n){
     var k=String(n),cnt=payPick[k]||0;
     S.wallet.counts[k]=(Number(S.wallet.counts[k])||0)-cnt;
   });
-  S.wallet.misc=(Number(S.wallet.misc)||0)+change;
-  S.exp.push({id:Date.now(),amt:v,tip:0,c:cat,memo:document.getElementById("memo").value.trim(),t:Date.now(),paid:paid,change:change,payNotes:JSON.parse(JSON.stringify(payPick))});
+  S.wallet.misc=(Number(S.wallet.misc)||0)-miscUsed+change;
+  S.exp.push({id:Date.now(),amt:v,tip:0,c:cat,memo:document.getElementById("memo").value.trim(),t:Date.now(),paid:paid,change:change,payMisc:miscUsed,payNotes:JSON.parse(JSON.stringify(payPick))});
   clearPayPick();P="";Q="";T="";save();render();toast("-"+f(v)+" "+S.cur+" 지출 · 거스름돈 "+f(change)+" 기타에 추가");
 }
 
 function setupHTML(){
   var d=draft||S;
-  var h='<div class="top"><b>'+(S.total?"설정":"여행 시작하기")+'</b>'+'<button class="ico" id="back" aria-label="닫기">✕</button>'+'</div><div class="card">';
+  var h='<div class="top"><b>'+(S.name?"설정":"여행 시작하기")+'</b>'+'<button class="ico" id="back" aria-label="닫기">✕</button>'+'</div><div class="card">';
   h+='<label>여행 이름</label><input id="sn" value="'+esc(d.name)+'" placeholder="예: 방콕·파타야 5박">';
   
   
   h+='<div class="r2" style="margin:8px 0 12px">여행 시작 금액은 0바트입니다. 지갑에서 지폐를 추가해 주세요.</div>';
   if(d.cur!=="KRW")h+='<label>환율 (1 '+d.cur+' = ? 원)</label><input id="sr" type="text" inputmode="decimal" value="'+d.rate+'">';
-  h+='<button class="go" id="ok">'+(S.total?"저장":"시작하기")+'</button></div>';
-  if(S.total)h+='<button class="ghost" id="reset">모든 지출·충전 기록 초기화</button>';
+  h+='<button class="go" id="ok">'+(S.name?"저장":"시작하기")+'</button></div>';
+  if(S.name)h+='<button class="ghost" id="reset">모든 지출·충전 기록 초기화</button>';
   return h;
 }
 
@@ -469,6 +481,7 @@ function bindSetup(){
     S.exp=[];S.ups=[];S.wallet={counts:{"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0},misc:0};clearPayPick();draft=null;editing=false;save();render();toast("초기화했어요");
   };
 }
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}
 render();
 </script>
 </body>
