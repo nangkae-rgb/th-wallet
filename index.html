@@ -177,9 +177,9 @@ function walletHTML(){
   var w=S.wallet,h='<div class="card"><div class="row" style="opacity:1"><b>👛 내 지갑</b><b>'+f(walletTotal())+' THB</b></div><div class="wallet-grid">';
   [10,20,50,100,500,1000].forEach(function(n){
     var count=Number(w.counts[String(n)])||0;
-    h+='<div class="chip"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="number" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
+    h+='<div class="chip"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="text" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
   });
-  h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">장수 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+' THB</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button><div class="row" style="margin-top:12px;opacity:1"><span>💵 달러 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="usdAmount" type="number" inputmode="decimal" min="0" max="999999" step="0.01" value="'+(Number(w.usdAmount)||0)+'" aria-label="달러 보유 총액"><span>$</span></span></div><div class="row" style="margin-top:12px;opacity:1"><span>🇰🇷 원화 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="krwAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(Number(w.krwAmount)||0)+'" aria-label="원화 보유 총액"><span>원</span></span></div></div>';
+  h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">장수 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+' THB</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button><div class="row" style="margin-top:12px;opacity:1"><span>💵 달러 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="usdAmount" type="text" inputmode="decimal" min="0" max="999999" step="0.01" value="'+(Number(w.usdAmount)||0)+'" aria-label="달러 보유 총액"><span>$</span></span></div><div class="row" style="margin-top:12px;opacity:1"><span>🇰🇷 원화 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="krwAmount" type="text" inputmode="numeric" min="0" max="999999999" step="1" value="'+(Number(w.krwAmount)||0)+'" aria-label="원화 보유 총액"><span>원</span></span></div></div>';
   return h;
 }
 function clearPayPick(){payPick={"10":0,"20":0,"50":0,"100":0,"500":0,"1000":0};payMisc=false;}
@@ -229,6 +229,8 @@ function bindMain(){
   };
   var wc=document.querySelectorAll("[data-wallet-count]");
   for(var wk=0;wk<wc.length;wk++){
+    wc[wk].onfocus=function(){this.select()};
+    wc[wk].onclick=function(){this.select()};
     wc[wk].onkeydown=function(e){if(e.key==="Enter")this.blur()};
     wc[wk].onchange=function(){
       var n=+this.getAttribute("data-wallet-count"),k=String(n);
@@ -253,6 +255,8 @@ function bindMain(){
     S.wallet.misc=n;save();render();toast("기타 잔돈을 수정했어요");
   };
   var usdEl=document.getElementById("usdAmount");
+  usdEl.onfocus=function(){this.select()};
+  usdEl.onclick=function(){this.select()};
   usdEl.onkeydown=function(e){if(e.key==="Enter")this.blur()};
   usdEl.onchange=function(){
     var raw=String(this.value).trim(),target=Number(raw);
@@ -263,6 +267,8 @@ function bindMain(){
     toast("달러 총액을 $"+f(target)+"(으)로 맞췄어요");
   };
   var krwEl=document.getElementById("krwAmount");
+  krwEl.onfocus=function(){this.select()};
+  krwEl.onclick=function(){this.select()};
   krwEl.onkeydown=function(e){if(e.key==="Enter")this.blur()};
   krwEl.onchange=function(){
     var raw=String(this.value).trim(),target=Number(raw);
