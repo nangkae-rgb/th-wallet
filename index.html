@@ -510,9 +510,10 @@ function editBox(x){
   h+='<button class="chip" data-tv="0">팁 없음</button>';
   [10,20,50,100].forEach(function(t){h+='<div class="chip" style="display:flex;align-items:center;gap:6px"><span style="flex:1;text-align:center">'+t+'</span><button data-tip-minus="'+t+'" style="padding:4px 12px;font-size:16px">−</button><button data-tip-plus="'+t+'" style="padding:4px 12px;font-size:16px">＋</button></div>'});
   h+='</div><label>팁 등 추가로 낼 지폐 (선택)</label><div class="chips">';
-  [10,20,50,100,500,1000].forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0);h+='<div class="chip" style="display:flex;align-items:center;gap:8px;'+(remain<=0?'opacity:.45':'')+'"><span data-edpay-label="'+b+'" style="flex:1">'+f(b)+'바트 · '+remain+'장 남음</span><button data-edpay-minus="'+b+'" style="padding:4px 12px;font-size:16px">−</button><b data-edpay-count="'+b+'" style="min-width:18px;text-align:center">0</b><button data-edpay-plus="'+b+'" style="padding:4px 12px;font-size:16px">＋</button></div>'});
   var edMisc=Number(S.wallet.misc)||0;
-  h+='<button class="chip" id="edPayMiscBtn" '+(edMisc<=0?'disabled style="opacity:.35"':'')+'>기타 잔돈 '+f(edMisc)+'바트 사용</button></div><div class="r2" id="edPaySummary" style="margin:4px 0">추가로 낼 금액: 0바트 (선택 안 하면 지갑에서 자동 차감)</div>';
+  h+='<button class="chip" id="edPayMiscBtn" '+(edMisc<=0?'disabled style="opacity:.35"':'')+'>기타 잔돈 '+f(edMisc)+'바트 사용</button>';
+  [10,20,50,100,500,1000].forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0);h+='<div class="chip" style="display:flex;align-items:center;gap:8px;'+(remain<=0?'opacity:.45':'')+'"><span data-edpay-label="'+b+'" style="flex:1">'+f(b)+'바트 · '+remain+'장 남음</span><button data-edpay-minus="'+b+'" style="padding:4px 12px;font-size:16px">−</button><b data-edpay-count="'+b+'" style="min-width:18px;text-align:center">0</b><button data-edpay-plus="'+b+'" style="padding:4px 12px;font-size:16px">＋</button></div>'});
+  h+='</div><div class="r2" id="edPaySummary" style="margin:4px 0">추가로 낼 금액: 0바트 (선택 안 하면 지갑에서 자동 차감)</div>';
   return h+'<label>영수증 사진</label>'+receiptButtons("edrc",edReceipt)+'<button class="go" id="edsave">저장</button></div>';
 }
 function tripsHTML(){
