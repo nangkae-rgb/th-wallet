@@ -318,15 +318,24 @@ function bindMain(){
     if(!(p>0)){toast("가격을 입력해 주세요");return}
     var tp=parseFloat(document.getElementById("tipin").value.replace(/,/g,""))||0,mm=document.getElementById("edm").value.trim();
     var target=S.exp.filter(function(x){return x.id===tipEd})[0];
+    var walletBackup=JSON.parse(JSON.stringify(S.wallet));
     if(target&&target.payNotes){
-      var newChange=Number(target.paid||0)-(p+tp);
-      if(newChange<0){toast("결제한 금액보다 지출 금액이 커요");return}
-      S.wallet.misc=Math.max(0,(Number(S.wallet.misc)||0)-(Number(target.change)||0)+newChange);
-      target.change=newChange;
+      var diff=(p+tp)-Number(target.amt||0);
+      if(diff>0){
+        var ded=deductExtra(diff);
+        if(!ded){toast("지갑 잔액이 부족해서 팁을 추가할 수 없어요");return}
+        Object.keys(ded.notes).forEach(function(k){target.payNotes[k]=(Number(target.payNotes[k])||0)+ded.notes[k]});
+        target.payMisc=(Number(target.payMisc)||0)+ded.miscUsed;
+        target.paid=Number(target.paid||0)+ded.paidExtra;
+        target.change=Number(target.paid)-(p+tp);
+      }else if(diff<0){
+        S.wallet.misc=(Number(S.wallet.misc)||0)-diff;
+        target.change=Number(target.paid||0)-(p+tp);
+      }
     }
-    var backup=target?JSON.parse(JSON.stringify(target)):null,miscBackup=S.wallet.misc;
+    var backup=target?JSON.parse(JSON.stringify(target)):null;
     if(target){target.amt=p+tp;target.tip=tp;target.c=edC;target.memo=mm;target.receipt=edReceipt}
-    if(!save()){if(target){for(var bk in target)delete target[bk];for(var bk2 in backup)target[bk2]=backup[bk2]}S.wallet.misc=miscBackup;return}
+    if(!save()){if(target){for(var bk in target)delete target[bk];for(var bk2 in backup)target[bk2]=backup[bk2]}S.wallet=walletBackup;return}
     tipEd=null;edReceipt=null;render();toast("수정했어요")
   };
 
@@ -456,6 +465,24 @@ function legacyCopyShareText(message){
   toast(ok?"지출내역을 복사했어요":"공유 기능을 사용할 수 없어요");
 }
 
+
+function deductExtra(diff){
+  var miscAvail=Number(S.wallet.misc)||0, miscUsed=Math.min(miscAvail,diff), remain=diff-miscUsed, notes={};
+  var counts=JSON.parse(JSON.stringify(S.wallet.counts)), extraMisc=0;
+  var denoms=[10,20,50,100,500,1000].slice().sort(function(a,b){return a-b});
+  while(remain>0){
+    var pick=null;
+    for(var i=denoms.length-1;i>=0;i--){if(denoms[i]<=remain&&(Number(counts[String(denoms[i])])||0)>0){pick=denoms[i];break}}
+    if(pick===null){for(var j=0;j<denoms.length;j++){if((Number(counts[String(denoms[j])])||0)>0){pick=denoms[j];break}}}
+    if(pick===null)return null;
+    counts[String(pick)]=(Number(counts[String(pick)])||0)-1;
+    notes[String(pick)]=(notes[String(pick)]||0)+1;
+    if(pick>remain){extraMisc+=pick-remain;remain=0}else remain-=pick;
+  }
+  S.wallet.counts=counts;
+  S.wallet.misc=miscAvail-miscUsed+extraMisc;
+  return {miscUsed:miscUsed,notes:notes,paidExtra:miscUsed+Object.keys(notes).reduce(function(a,k){return a+Number(k)*notes[k]},0)};
+}
 function editBox(x){
   var tp=x.tip||0,base=Math.round((x.amt-tp)*100)/100;
   var h='<div class="tipbox"><label style="margin-top:0">가격 (바트)</label><input id="edp" type="text" inputmode="decimal" value="'+base+'" autocomplete="off"><label>종류</label><div class="chips">';
