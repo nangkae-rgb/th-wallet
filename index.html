@@ -161,7 +161,7 @@ function mainHTML(){
         h+='<div class="day"><span>'+new Date(x.t).toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})+'</span><span>'+f(ds)+' '+u+'</span></div>'}
       var c=CATS[x.c]||CATS[6], tm=new Date(x.t).toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"});
       if(x.up){h+='<div class="it"><div class="e">💵</div><div class="m"><b>'+esc(x.memo||"충전")+'</b><small>충전 · '+tm+'</small></div><div class="a" style="color:var(--ac)">+'+f(x.amt)+'<small>'+won(x.amt*S.rate)+'</small></div><button class="del'+(pend===x.id?' ask':'')+'" data-d="'+x.id+'">'+(pend===x.id?'삭제?':'✕')+'</button></div>';return}
-      h+='<div class="it"><div class="e">'+(x.receipt?'<img src="'+x.receipt+'" alt="영수증" data-rcview="'+x.id+'">':c[0])+'</div><div class="m"><b>'+esc(x.memo||c[1])+'</b><small>'+c[1]+' · '+tm+(x.tip?' · 팁 '+f(x.tip)+' 포함':'')+'</small></div><div class="a">-'+f(x.amt)+(S.cur!=="KRW"?'<small>'+won(x.amt*S.rate)+'</small>':'')+'</div><button class="del'+(x.tip?' has':'')+'" data-tp="'+x.id+'">수정</button><button class="del'+(pend===x.id?' ask':'')+'" data-d="'+x.id+'">'+(pend===x.id?'삭제?':'✕')+'</button></div>';
+      h+='<div class="it" data-tp="'+x.id+'" style="cursor:pointer"><div class="e">'+(x.receipt?'<img src="'+x.receipt+'" alt="영수증" data-rcview="'+x.id+'">':c[0])+'</div><div class="m"><b>'+esc(x.memo||c[1])+'</b><small>'+c[1]+' · '+tm+(x.tip?' · 팁 '+f(x.tip)+' 포함':'')+'</small></div><div class="a">-'+f(x.amt)+(S.cur!=="KRW"?'<small>'+won(x.amt*S.rate)+'</small>':'')+'</div><button class="del'+(pend===x.id?' ask':'')+'" data-d="'+x.id+'">'+(pend===x.id?'삭제?':'✕')+'</button></div>';
       if(tipEd===x.id)h+=editBox(x);
     });
   }
@@ -286,7 +286,7 @@ function bindMain(){
   document.getElementById("add").onclick=addExp;
   bindReceipt("rc",function(d){var a=document.getElementById("amt").value,m=document.getElementById("memo").value;pendingReceipt=d;render();document.getElementById("amt").value=a;document.getElementById("memo").value=m;calc()});
   bindReceipt("edrc",function(d){edReceipt=d;render()});
-  var rcvs=document.querySelectorAll("[data-rcview]");for(var ri=0;ri<rcvs.length;ri++)rcvs[ri].onclick=function(){var id=+this.getAttribute("data-rcview"),x=S.exp.filter(function(y){return y.id===id})[0];if(x&&x.receipt)window.open(x.receipt,"_blank")};
+  var rcvs=document.querySelectorAll("[data-rcview]");for(var ri=0;ri<rcvs.length;ri++)rcvs[ri].onclick=function(ev){if(ev)ev.stopPropagation();var id=+this.getAttribute("data-rcview"),x=S.exp.filter(function(y){return y.id===id})[0];if(x&&x.receipt)window.open(x.receipt,"_blank")};
   document.getElementById("amt").oninput=calc;
   var pbs=document.querySelectorAll("[data-pay]");
   for(var pi=0;pi<pbs.length;pi++)pbs[pi].onclick=function(){
@@ -332,7 +332,7 @@ function bindMain(){
 
   document.getElementById("memo").onkeydown=function(e){if(e.key==="Enter")addExp()};
   var dels=document.querySelectorAll(".del[data-d]");
-  for(var j=0;j<dels.length;j++)dels[j].onclick=function(){
+  for(var j=0;j<dels.length;j++)dels[j].onclick=function(ev){if(ev)ev.stopPropagation();
     var id=+this.getAttribute("data-d");
     if(pend===id){
       var gone=S.exp.filter(function(x){return x.id===id})[0];
