@@ -288,9 +288,13 @@ function bindMain(){
   bindReceipt("edrc",function(d){edReceipt=d;render()});
   (function(){function edSelTotal(){var t=0;Object.keys(edPayPick).forEach(function(k){t+=Number(k)*(edPayPick[k]||0)});if(edPayMisc)t+=Number(S.wallet.misc)||0;return t}
    function drawEdPay(){var sum=document.getElementById("edPaySummary");if(sum)sum.textContent="추가로 낼 금액: "+f(edSelTotal())+"바트"+(edSelTotal()>0?"":" (선택 안 하면 지갑에서 자동 차감)");
-    document.querySelectorAll("[data-edpay]").forEach(function(btn){var b=btn.getAttribute("data-edpay"),sel=edPayPick[b]||0,remain=(Number(S.wallet.counts[b])||0)-sel;btn.textContent=f(Number(b))+"바트 · "+remain+"장 남음"+(sel?" · 선택 "+sel+"장":"");btn.className="chip"+(sel?" on":"")});
+    document.querySelectorAll("[data-edpay-label]").forEach(function(el){var b=el.getAttribute("data-edpay-label"),sel=edPayPick[b]||0,remain=(Number(S.wallet.counts[b])||0)-sel;el.textContent=f(Number(b))+"바트 · "+remain+"장 남음"});document.querySelectorAll("[data-edpay-count]").forEach(function(el){el.textContent=edPayPick[el.getAttribute("data-edpay-count")]||0});
     var mb=document.getElementById("edPayMiscBtn");if(mb)mb.className="chip"+(edPayMisc?" on":"")}
-   document.querySelectorAll("[data-edpay]").forEach(function(btn){btn.onclick=function(){var b=btn.getAttribute("data-edpay");if((edPayPick[b]||0)>=(Number(S.wallet.counts[b])||0))return;edPayPick[b]=(edPayPick[b]||0)+1;drawEdPay()}});
+   document.querySelectorAll("[data-edpay-plus]").forEach(function(btn){btn.onclick=function(){var b=btn.getAttribute("data-edpay-plus");if((edPayPick[b]||0)>=(Number(S.wallet.counts[b])||0))return;edPayPick[b]=(edPayPick[b]||0)+1;drawEdPay()}});
+   document.querySelectorAll("[data-edpay-minus]").forEach(function(btn){btn.onclick=function(){var b=btn.getAttribute("data-edpay-minus");if((edPayPick[b]||0)<=0)return;edPayPick[b]-=1;drawEdPay()}});
+   var tm=document.getElementById("tipMinus"),tp2=document.getElementById("tipPlus"),ti=document.getElementById("tipin");
+   if(tm)tm.onclick=function(){ti.value=Math.max(0,(parseFloat(ti.value)||0)-10)||""};
+   if(tp2)tp2.onclick=function(){ti.value=(parseFloat(ti.value)||0)+10};
    var mb=document.getElementById("edPayMiscBtn");if(mb)mb.onclick=function(){edPayMisc=!edPayMisc;drawEdPay()};
    drawEdPay()})();
   var rcvs=document.querySelectorAll("[data-rcview]");for(var ri=0;ri<rcvs.length;ri++)rcvs[ri].onclick=function(ev){if(ev)ev.stopPropagation();var id=+this.getAttribute("data-rcview"),x=S.exp.filter(function(y){return y.id===id})[0];if(x&&x.receipt)window.open(x.receipt,"_blank")};
@@ -503,9 +507,9 @@ function editBox(x){
   var h='<div class="tipbox"><label style="margin-top:0">가격 (바트)</label><input id="edp" type="text" inputmode="decimal" value="'+base+'" autocomplete="off"><label>종류</label><div class="chips">';
   CATS.forEach(function(c,i){h+='<button class="chip'+(i===edC?' on':'')+'" data-ec="'+i+'">'+c[0]+' '+c[1]+'</button>'});
   h+='</div><label>메모</label><input id="edm" type="text" value="'+esc(x.memo||"")+'" autocomplete="off"><label>팁 (바트)</label><input id="tipin" type="text" inputmode="decimal" placeholder="없으면 비워두세요" value="'+(tp||"")+'" autocomplete="off"><div class="chips">';
-  [0,20,50,100].forEach(function(t){h+='<button class="chip" data-tv="'+t+'">'+(t?t:'팁 없음')+'</button>'});
-  h+='</div><label>팁 등 추가로 낼 지폐 (선택)</label><div class="chips">';
-  [10,20,50,100,500,1000].forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0);h+='<button class="chip" data-edpay="'+b+'" '+(remain<=0?'disabled style="opacity:.35"':'')+'>'+f(b)+'바트 · '+remain+'장 남음</button>'});
+  [0,10,20,50,100].forEach(function(t){h+='<button class="chip" data-tv="'+t+'">'+(t?t:'팁 없음')+'</button>'});
+  h+='</div><div style="display:flex;gap:8px;margin-top:8px"><button class="chip" id="tipMinus" style="flex:1;padding:11px">− 10</button><button class="chip" id="tipPlus" style="flex:1;padding:11px">＋ 10</button></div><label>팁 등 추가로 낼 지폐 (선택)</label><div class="chips">';
+  [10,20,50,100,500,1000].forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0);h+='<div class="chip" style="display:flex;align-items:center;gap:8px;'+(remain<=0?'opacity:.45':'')+'"><span data-edpay-label="'+b+'" style="flex:1">'+f(b)+'바트 · '+remain+'장 남음</span><button data-edpay-minus="'+b+'" style="padding:4px 12px;font-size:16px">−</button><b data-edpay-count="'+b+'" style="min-width:18px;text-align:center">0</b><button data-edpay-plus="'+b+'" style="padding:4px 12px;font-size:16px">＋</button></div>'});
   var edMisc=Number(S.wallet.misc)||0;
   h+='<button class="chip" id="edPayMiscBtn" '+(edMisc<=0?'disabled style="opacity:.35"':'')+'>기타 잔돈 '+f(edMisc)+'바트 사용</button></div><div class="r2" id="edPaySummary" style="margin:4px 0">추가로 낼 금액: 0바트 (선택 안 하면 지갑에서 자동 차감)</div>';
   return h+'<label>영수증 사진</label>'+receiptButtons("edrc",edReceipt)+'<button class="go" id="edsave">저장</button></div>';
