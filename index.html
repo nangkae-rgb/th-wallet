@@ -292,9 +292,9 @@ function bindMain(){
     var mb=document.getElementById("edPayMiscBtn");if(mb)mb.className="chip"+(edPayMisc?" on":"")}
    document.querySelectorAll("[data-edpay-plus]").forEach(function(btn){btn.onclick=function(){var b=btn.getAttribute("data-edpay-plus");if((edPayPick[b]||0)>=(Number(S.wallet.counts[b])||0))return;edPayPick[b]=(edPayPick[b]||0)+1;drawEdPay()}});
    document.querySelectorAll("[data-edpay-minus]").forEach(function(btn){btn.onclick=function(){var b=btn.getAttribute("data-edpay-minus");if((edPayPick[b]||0)<=0)return;edPayPick[b]-=1;drawEdPay()}});
-   var tm=document.getElementById("tipMinus"),tp2=document.getElementById("tipPlus"),ti=document.getElementById("tipin");
-   if(tm)tm.onclick=function(){ti.value=Math.max(0,(parseFloat(ti.value)||0)-10)||""};
-   if(tp2)tp2.onclick=function(){ti.value=(parseFloat(ti.value)||0)+10};
+   var ti=document.getElementById("tipin");
+   document.querySelectorAll("[data-tip-plus]").forEach(function(btn){btn.onclick=function(){ti.value=(parseFloat(ti.value)||0)+Number(btn.getAttribute("data-tip-plus"))}});
+   document.querySelectorAll("[data-tip-minus]").forEach(function(btn){btn.onclick=function(){ti.value=Math.max(0,(parseFloat(ti.value)||0)-Number(btn.getAttribute("data-tip-minus")))||""}});
    var mb=document.getElementById("edPayMiscBtn");if(mb)mb.onclick=function(){edPayMisc=!edPayMisc;drawEdPay()};
    drawEdPay()})();
   var rcvs=document.querySelectorAll("[data-rcview]");for(var ri=0;ri<rcvs.length;ri++)rcvs[ri].onclick=function(ev){if(ev)ev.stopPropagation();var id=+this.getAttribute("data-rcview"),x=S.exp.filter(function(y){return y.id===id})[0];if(x&&x.receipt)window.open(x.receipt,"_blank")};
@@ -507,8 +507,9 @@ function editBox(x){
   var h='<div class="tipbox"><label style="margin-top:0">가격 (바트)</label><input id="edp" type="text" inputmode="decimal" value="'+base+'" autocomplete="off"><label>종류</label><div class="chips">';
   CATS.forEach(function(c,i){h+='<button class="chip'+(i===edC?' on':'')+'" data-ec="'+i+'">'+c[0]+' '+c[1]+'</button>'});
   h+='</div><label>메모</label><input id="edm" type="text" value="'+esc(x.memo||"")+'" autocomplete="off"><label>팁 (바트)</label><input id="tipin" type="text" inputmode="decimal" placeholder="없으면 비워두세요" value="'+(tp||"")+'" autocomplete="off"><div class="chips">';
-  [0,10,20,50,100].forEach(function(t){h+='<button class="chip" data-tv="'+t+'">'+(t?t:'팁 없음')+'</button>'});
-  h+='</div><div style="display:flex;gap:8px;margin-top:8px"><button class="chip" id="tipMinus" style="flex:1;padding:11px">− 10</button><button class="chip" id="tipPlus" style="flex:1;padding:11px">＋ 10</button></div><label>팁 등 추가로 낼 지폐 (선택)</label><div class="chips">';
+  h+='<button class="chip" data-tv="0">팁 없음</button>';
+  [10,20,50,100].forEach(function(t){h+='<div class="chip" style="display:flex;align-items:center;gap:6px"><span style="flex:1;text-align:center">'+t+'</span><button data-tip-minus="'+t+'" style="padding:4px 12px;font-size:16px">−</button><button data-tip-plus="'+t+'" style="padding:4px 12px;font-size:16px">＋</button></div>'});
+  h+='</div><label>팁 등 추가로 낼 지폐 (선택)</label><div class="chips">';
   [10,20,50,100,500,1000].forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0);h+='<div class="chip" style="display:flex;align-items:center;gap:8px;'+(remain<=0?'opacity:.45':'')+'"><span data-edpay-label="'+b+'" style="flex:1">'+f(b)+'바트 · '+remain+'장 남음</span><button data-edpay-minus="'+b+'" style="padding:4px 12px;font-size:16px">−</button><b data-edpay-count="'+b+'" style="min-width:18px;text-align:center">0</b><button data-edpay-plus="'+b+'" style="padding:4px 12px;font-size:16px">＋</button></div>'});
   var edMisc=Number(S.wallet.misc)||0;
   h+='<button class="chip" id="edPayMiscBtn" '+(edMisc<=0?'disabled style="opacity:.35"':'')+'>기타 잔돈 '+f(edMisc)+'바트 사용</button></div><div class="r2" id="edPaySummary" style="margin:4px 0">추가로 낼 금액: 0바트 (선택 안 하면 지갑에서 자동 차감)</div>';
