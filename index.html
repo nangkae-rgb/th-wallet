@@ -131,7 +131,6 @@ function mainHTML(){
   var h='<div class="top"><button class="tn" id="tl">'+esc(S.name||"새 여행")+' ▾</button><button class="ico" id="gear" aria-label="설정">⚙️</button></div>';
   h+='<div class="hero"><small>'+(neg?"예산 초과":"남은 금액")+'</small>';
   h+='<div class="bal'+(neg?' neg':'')+'">'+f(left)+'<span>'+u+'</span></div>';
-  if(S.cur!=="KRW")h+='<div style="color:var(--mut);font-size:15px;font-weight:700">약 '+won(left*S.rate)+'</div>';
   h+='<div class="bar'+(neg?' neg':'')+'"><i style="width:'+pct+'%"></i></div>';
   h+='<div class="row"><span>사용 '+f(used)+'</span><span>총액 '+f(tot())+'</span></div></div>';
   h+=walletHTML();
@@ -174,7 +173,7 @@ function walletTotalFor(t){
 function walletTotal(){return walletTotalFor(S)}
 function walletBalance(t){return walletTotalFor(t)}
 function walletHTML(){
-  var w=S.wallet,wt=walletTotal(),h='<div class="card"><div class="row" style="opacity:1"><b>👛 내 지갑</b><span style="text-align:right"><b>'+f(wt)+' THB</b><br><small style="color:var(--mut);font-weight:700">약 '+won(wt*S.rate)+'</small></span></div><div class="wallet-grid">';
+  var w=S.wallet,wt=walletTotal(),h='<div class="card"><div class="row" style="opacity:1"><b>👛 내 지갑</b><b>'+f(wt)+' THB</b></div><div class="wallet-grid">';
   [10,20,50,100,500,1000].forEach(function(n){
     var count=Number(w.counts[String(n)])||0;
     h+='<div class="chip"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="text" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
