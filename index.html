@@ -46,6 +46,11 @@ input:focus{outline:2px solid #fff;outline-offset:1px}
 .wallet-grid .cnt{width:42px;padding:5px 2px}
 .chip{background:var(--chip);color:var(--tx);border-radius:999px;padding:9px 13px;font-size:14px;border:2px solid transparent}
 .chip.on{border-color:#fff;font-weight:700}
+.chip.bill-20{background:#213d2c}
+.chip.bill-50{background:#1f3350}
+.chip.bill-100{background:#472227}
+.chip.bill-500{background:#35284d}
+.chip.bill-1000{background:#3d2f1e}
 .go{width:100%;margin-top:10px;background:#33333a;color:#fff;border:1px solid #4d4d57;border-radius:16px;padding:15px;font-size:16px;font-weight:900}.go:active{background:#3a3a42}
 .tn{font-weight:700;font-size:17px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 0;text-align:left}
 .topup{margin-top:12px;width:100%;padding:11px;border-radius:12px;background:var(--row);color:var(--hero-tx);font-size:14px;font-weight:700}
@@ -142,7 +147,7 @@ function mainHTML(){
   var BILLS=[20,50,100,500,1000];
   h+='<div class="card"><label style="margin-top:0">가격 (영수증 금액)</label><input id="amt" type="text" inputmode="decimal" placeholder="예: 450" value="'+esc(P)+'" autocomplete="off">';
   h+='<label>낼 지폐 선택 (누를 때마다 1장 선택)</label><div class="chips"><button class="chip" id="recPay" style="background:#33333a;color:#fff;font-weight:900;border-color:#5c5c66">추천 조합</button>';
-  BILLS.forEach(function(b){var sel=payPick[String(b)]||0,remain=(Number(S.wallet.counts[String(b)])||0)-sel;h+='<button class="chip'+(sel?' on':'')+'" data-pay="'+b+'" '+(remain<=0?'disabled style="opacity:.35"':'')+'>'+f(b)+'바트 · '+Math.max(0,remain)+'장 남음'+(sel?' · 선택 '+sel+'장':'')+'</button>'});
+  BILLS.forEach(function(b){var sel=payPick[String(b)]||0,remain=(Number(S.wallet.counts[String(b)])||0)-sel;h+='<button class="chip bill-'+b+(sel?' on':'')+'" data-pay="'+b+'" '+(remain<=0?'disabled style="opacity:.35"':'')+'>'+f(b)+'바트 · '+Math.max(0,remain)+'장 남음'+(sel?' · 선택 '+sel+'장':'')+'</button>'});
   var miscAmt=Number(S.wallet.misc)||0;
   h+='<button class="chip'+(payMisc?' on':'')+'" id="payMiscBtn" '+(miscAmt<=0?'disabled style="opacity:.35"':'')+'>기타 잔돈 '+f(miscAmt)+'바트 사용'+(payMisc?' · 선택함':'')+'</button></div>';
   h+='<div class="res" id="res" style="display:block"><div class="r"><span><b>실제로 낼 돈</b></span><span class="big" id="payTotal">0 THB</span></div><div id="payBreak"></div><div class="r"><span>지출 금액</span><span id="amtShow">금액 입력 후 계산</span></div><div class="r"><span>거스름돈 → 기타 잔돈</span><span id="changeTotal">-</span></div><div class="payhint">위 지폐를 누르면 1장 추가, 아래 고른 지폐를 누르면 1장 빼져요. 예: 추천이 50바트여도 50을 빼고 100을 누르면 100바트로 낼 수 있어요.</div><button class="chip" id="clr" style="margin-top:6px">선택 취소</button></div>';
@@ -178,7 +183,7 @@ function walletHTML(){
   var w=S.wallet,wt=walletTotal(),h='<div class="card"><div class="row" style="opacity:1"><b>👛 내 지갑</b><b>'+f(wt)+' THB</b></div><div class="wallet-grid">';
   [20,50,100,500,1000].forEach(function(n){
     var count=Number(w.counts[String(n)])||0;
-    h+='<div class="chip"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="text" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
+    h+='<div class="chip bill-'+n+'"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="text" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
   });
   h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">장수 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b>'+f(Number(w.misc)||0)+' THB</b></div><button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button><div class="row" style="margin-top:12px;opacity:1"><span>💵 달러 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="usdAmount" type="text" inputmode="decimal" min="0" max="999999" step="0.01" value="'+(Number(w.usdAmount)||0)+'" aria-label="달러 보유 총액"><span>$</span></span></div><div class="row" style="margin-top:12px;opacity:1"><span>🇰🇷 원화 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="krwAmount" type="text" inputmode="numeric" min="0" max="999999999" step="1" value="'+(Number(w.krwAmount)||0)+'" aria-label="원화 보유 총액"><span>원</span></span></div></div>';
   return h;
@@ -193,7 +198,7 @@ function payTotalFor(pick,useMisc,miscAmt){var t=0;[20,50,100,500,1000].forEach(
 function payBreakdownText(pick,useMisc,miscAmt){var parts=[];[1000,500,100,50,20].forEach(function(n){var c=pick[String(n)]||0;if(c>0)parts.push(f(n)+"바트 ×"+c+"장")});if(useMisc&&(Number(miscAmt)||0)>0)parts.push("기타 잔돈 "+f(Number(miscAmt)||0)+"바트");return parts.join(" + ")}
 function payPillsHTML(pick,useMisc,miscAmt,minusAttr,miscMinusAttr){
   var parts=[];
-  [1000,500,100,50,20].forEach(function(n){var c=pick[String(n)]||0;if(c>0)parts.push('<button class="chip on" '+minusAttr+'="'+n+'" aria-label="'+n+'바트 1장 빼기">'+f(n)+'바트 ×'+c+'장 −</button>')});
+  [1000,500,100,50,20].forEach(function(n){var c=pick[String(n)]||0;if(c>0)parts.push('<button class="chip on bill-'+n+'" '+minusAttr+'="'+n+'" aria-label="'+n+'바트 1장 빼기">'+f(n)+'바트 ×'+c+'장 −</button>')});
   if(useMisc&&(Number(miscAmt)||0)>0)parts.push('<button class="chip on" '+miscMinusAttr+'="1" aria-label="기타 잔돈 선택 빼기">기타 잔돈 '+f(Number(miscAmt)||0)+'바트 −</button>');
   if(!parts.length)return '<div class="payhint">아직 고른 지폐가 없어요. 금액을 넣고 추천 조합을 누르거나, 위 지폐를 직접 눌러 골라주세요.</div>';
   return '<div class="paybreak">'+parts.join("")+'</div>';
@@ -354,7 +359,7 @@ function bindMain(){
      sum.querySelectorAll("[data-edpayminus]").forEach(function(btn){btn.onclick=function(){var b=btn.getAttribute("data-edpayminus");if((edPayPick[b]||0)>0)edPayPick[b]--;drawEdPay()}});
      sum.querySelectorAll("[data-edpaymiscminus]").forEach(function(btn){btn.onclick=function(){edPayMisc=false;drawEdPay()}});
    }
-    document.querySelectorAll("[data-edpay]").forEach(function(btn){var b=btn.getAttribute("data-edpay"),sel=edPayPick[b]||0,remain=(Number(S.wallet.counts[b])||0)-sel;btn.textContent=f(Number(b))+"바트 · "+remain+"장 남음"+(sel?" · 선택 "+sel+"장":"");btn.className="chip"+(sel?" on":"")});
+    document.querySelectorAll("[data-edpay]").forEach(function(btn){var b=btn.getAttribute("data-edpay"),sel=edPayPick[b]||0,remain=(Number(S.wallet.counts[b])||0)-sel;btn.textContent=f(Number(b))+"바트 · "+remain+"장 남음"+(sel?" · 선택 "+sel+"장":"");btn.className="chip bill-"+b+(sel?" on":"")});
     var mb=document.getElementById("edPayMiscBtn");if(mb)mb.className="chip"+(edPayMisc?" on":"")}
    document.querySelectorAll("[data-edpay]").forEach(function(btn){btn.onclick=function(){var b=btn.getAttribute("data-edpay");if((edPayPick[b]||0)>=(Number(S.wallet.counts[b])||0))return;edPayPick[b]=(edPayPick[b]||0)+1;drawEdPay()}});
    var rst=document.getElementById("edPayReset");if(rst)rst.onclick=function(){edPayPick={};edPayMisc=false;drawEdPay()};
@@ -591,7 +596,7 @@ function editBox(x){
   h+='</div><label>메모</label><input id="edm" type="text" value="'+esc(x.memo||"")+'" autocomplete="off"><label>추가로 낼 지폐 (선택)</label><div class="chips">';
   var edMisc=Number(S.wallet.misc)||0;
   h+='<button class="chip" id="edPayMiscBtn" '+(edMisc<=0?'disabled style="opacity:.35"':'')+'>기타 잔돈 '+f(edMisc)+'바트 사용</button>';
-  [20,50,100,500,1000].forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0);h+='<button class="chip" data-edpay="'+b+'" '+(remain<=0?'disabled style="opacity:.35"':'')+'>'+f(b)+'바트 · '+remain+'장 남음</button>'});
+  [20,50,100,500,1000].forEach(function(b){var remain=(Number(S.wallet.counts[String(b)])||0);h+='<button class="chip bill-'+b+'" data-edpay="'+b+'" '+(remain<=0?'disabled style="opacity:.35"':'')+'>'+f(b)+'바트 · '+remain+'장 남음</button>'});
   h+='<button class="chip" id="edPayReset">선택 초기화</button><button class="chip" id="edRecPay" style="background:#33333a;color:#fff;font-weight:900;border-color:#5c5c66">추천 조합</button>';
   h+='</div><div class="res" id="edPaySummary" style="display:block;margin-top:8px"></div>';
   return h+'<label>영수증 사진</label>'+receiptButtons("edrc",edReceipt)+'<button class="go" id="edsave">저장</button></div>';
