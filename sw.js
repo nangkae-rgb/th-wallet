@@ -1,6 +1,6 @@
 // 태국 지갑 오프라인 지원
 // 앱을 고칠 때마다 아래 버전 숫자를 올리면 폰이 새 파일을 받아옵니다.
-var CACHE = "th-wallet-v25";
+var CACHE = "th-wallet-v26";
 var FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 // GitHub Pages의 HTTP 캐시(max-age=600)를 건너뛰고 서버에서 새 파일을 받는다

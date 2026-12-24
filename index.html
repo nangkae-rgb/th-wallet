@@ -196,7 +196,7 @@ function walletHTML(){
     h+='<div class="chip bill-'+n+'"><span>'+n+'바트</span><input class="cnt" data-wallet-count="'+n+'" type="text" inputmode="numeric" min="0" max="9999" step="1" value="'+count+'" aria-label="'+n+'바트 장수"><span>장</span><button data-wallet-minus="'+n+'" aria-label="지폐 수량 감소">−</button><button data-wallet-plus="'+n+'" aria-label="지폐 추가">＋</button></div>';
   });
   var miscV=Number(w.misc)||0,miscNeg=miscV<0;
-  h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">장수 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1"><span>기타 잔돈</span><b'+(miscNeg?' style="color:var(--neg)"':'')+'>'+f(miscV)+' THB</b></div>'+(miscNeg?'<div style="font-size:12px;color:var(--mut);margin-top:2px;text-align:right">위 지폐에서 −를 눌러 차감하면 메워져요</div>':'')+'<button class="chip" id="editMisc" style="margin-top:8px">기타 잔돈 수정</button><div class="row" style="margin-top:12px;opacity:1"><span>💵 달러 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="usdAmount" type="text" inputmode="decimal" min="0" max="999999" step="0.01" value="'+(Number(w.usdAmount)||0)+'" aria-label="달러 보유 총액"><span>$</span></span></div><div class="row" style="margin-top:12px;opacity:1"><span>🇰🇷 원화 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="krwAmount" type="text" inputmode="numeric" min="0" max="999999999" step="1" value="'+(Number(w.krwAmount)||0)+'" aria-label="원화 보유 총액"><span>원</span></span></div></div>';
+  h+='</div><div style="font-size:12px;color:var(--mut);margin-top:2px">장수 칸에 숫자를 직접 입력해도 돼요. 입력 후 다른 곳을 누르면 적용됩니다.</div><div class="row" style="margin-top:8px;opacity:1;align-items:center"><span>기타 잔돈</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="miscAmount" type="text" inputmode="decimal" value="'+miscV+'" aria-label="기타 잔돈 금액(바트)" style="width:110px;text-align:right'+(miscNeg?';color:var(--neg)':'')+'"><span>THB</span></span></div>'+(miscNeg?'<div style="font-size:12px;color:var(--mut);margin-top:2px;text-align:right">위 지폐에서 −를 눌러 차감하면 메워져요</div>':'')+'<div class="row" style="margin-top:12px;opacity:1"><span>💵 달러 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="usdAmount" type="text" inputmode="decimal" min="0" max="999999" step="0.01" value="'+(Number(w.usdAmount)||0)+'" aria-label="달러 보유 총액"><span>$</span></span></div><div class="row" style="margin-top:12px;opacity:1"><span>🇰🇷 원화 보유</span><span style="display:flex;align-items:center;gap:7px"><input class="cnt" id="krwAmount" type="text" inputmode="numeric" min="0" max="999999999" step="1" value="'+(Number(w.krwAmount)||0)+'" aria-label="원화 보유 총액"><span>원</span></span></div></div>';
   return h;
 }
 function clearPayPick(){payPick={"20":0,"50":0,"100":0,"500":0,"1000":0};payMisc=false;}
@@ -331,11 +331,17 @@ function bindMain(){
       toast(n+"바트 "+target+"장으로 맞췄어요"+((miscBeforeChange<0&&(Number(S.wallet.misc)||0)!==miscBeforeChange)?" · 기타 잔돈 "+f(miscBeforeChange)+" → "+f(Number(S.wallet.misc)||0)+" THB":""));
     };
   }
-  document.getElementById("editMisc").onclick=function(){
-    var v=prompt("기타 잔돈 금액(바트)을 입력하세요",String(Number(S.wallet.misc)||0));
-    if(v===null)return;var n=Number(v);
-    if(!Number.isFinite(n)||n<0){toast("0 이상의 숫자를 입력해 주세요");return}
-    S.wallet.misc=n;save();render();toast("기타 잔돈을 수정했어요");
+  var miscEl=document.getElementById("miscAmount");
+  miscEl.onfocus=function(){this.select()};
+  miscEl.onclick=function(){this.select()};
+  miscEl.onkeydown=function(e){if(e.key==="Enter")this.blur()};
+  miscEl.onchange=function(){
+    var raw=String(this.value).trim().replace(/,/g,""),target=Number(raw);
+    if(raw===""||!Number.isFinite(target)){
+      toast("숫자를 입력해 주세요");render();return;
+    }
+    target=Math.round(target*100)/100;S.wallet.misc=target;save();render();
+    toast("기타 잔돈을 "+f(target)+" THB로 맞췄어요");
   };
   var usdEl=document.getElementById("usdAmount");
   usdEl.onfocus=function(){this.select()};
